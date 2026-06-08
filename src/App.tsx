@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage, SignUpPage, ForgotPasswordPage } from './pages/AuthPages'
 import { DashboardLayout } from './components/dashboard/DashboardLayout'
-import { DashboardPage, TemplatesPage } from './pages/DashboardPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { UploadPage } from './pages/UploadPage'
 import { AnalysisLoadingPage } from './pages/AnalysisLoadingPage'
 import { ResultsPage } from './pages/ResultsPage'
@@ -54,7 +54,6 @@ export default function App() {
           <Route path="results/:analysisId" element={<ResultsPage />} />
           <Route path="results/:analysisId/ats-breakdown" element={<ATSBreakdownPage />} />
           <Route path="history" element={<HistoryPage />} />
-          <Route path="templates" element={<TemplatesPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Routes>

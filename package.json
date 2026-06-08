@@ -17,7 +17,10 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.2",
-    "tailwind-merge": "^3.3.0"
+    "recharts": "^2.15.1",
+    "tailwind-merge": "^3.3.0",
+    "@google/generative-ai": "^0.21.0",
+    "pdfjs-dist": "^4.0.379"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.8",

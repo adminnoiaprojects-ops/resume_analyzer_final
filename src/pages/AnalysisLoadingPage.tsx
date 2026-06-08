@@ -4,11 +4,13 @@ import { motion } from 'framer-motion'
 import { FloatingParticles } from '../components/ui/Animations'
 import { loadingSteps } from '../mock-data'
 import { completeAnalysis, failAnalysis, getAnalysis } from '../lib/analyses'
-import { generateMockAnalysisResults } from '../lib/generate-mock-analysis'
+import { analyzeResumeWithAI } from '../lib/gemini'
+import { useAuth } from '../contexts/AuthContext'
 
 export function AnalysisLoadingPage() {
   const { analysisId } = useParams<{ analysisId: string }>()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [currentStep, setCurrentStep] = useState(0)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -44,13 +46,13 @@ export function AnalysisLoadingPage() {
   }, [analysisId, navigate])
 
   useEffect(() => {
-    if (!analysisId || progress < 100 || completedRef.current) return
+    if (!analysisId || !user || progress < 100 || completedRef.current) return
 
     completedRef.current = true
 
     async function finalize() {
       try {
-        const analysis = await getAnalysis(analysisId!)
+        const analysis = await getAnalysis(user!.uid, analysisId!)
         if (!analysis) {
           setError('Analysis not found. Check that Firestore rules are published.')
           return
@@ -61,13 +63,16 @@ export function AnalysisLoadingPage() {
           return
         }
 
-        const results = generateMockAnalysisResults(analysis.name)
-        await completeAnalysis(analysisId!, results)
+        const results = await analyzeResumeWithAI(
+          analysis.pastedText || analysis.name, 
+          analysis.jobDescription
+        )
+        await completeAnalysis(user!.uid, analysisId!, results)
         navigate(`/dashboard/results/${analysisId}`)
       } catch (err) {
         console.error('Analysis finalize failed:', err)
         try {
-          await failAnalysis(analysisId!)
+          await failAnalysis(user!.uid, analysisId!)
         } catch {
           // ignore cleanup failure
         }
@@ -76,7 +81,7 @@ export function AnalysisLoadingPage() {
     }
 
     finalize()
-  }, [analysisId, progress, navigate])
+  }, [analysisId, progress, navigate, user])
 
   const radius = 80
   const circumference = 2 * Math.PI * radius

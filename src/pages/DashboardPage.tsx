@@ -29,6 +29,13 @@ export function DashboardPage() {
       ? Math.round(completed.reduce((sum, a) => sum + (a.score ?? 0), 0) / completed.length)
       : null
 
+  const allSkills = completed.flatMap((a) => a.results?.skillMatches || [])
+  const skillFrequency = allSkills.reduce((acc, skill) => {
+    acc[skill.name] = (acc[skill.name] || 0) + 1
+    return acc
+  }, {} as Record<string, number>)
+  const topSkill = Object.entries(skillFrequency).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'
+
   const dashboardStats = [
     {
       label: 'ATS Score',
@@ -49,9 +56,9 @@ export function DashboardPage() {
       icon: 'zap' as const,
     },
     {
-      label: 'Skill Coverage',
-      value: latest?.results ? `${latest.results.atsScores.skills}%` : '—',
-      change: 'Latest analysis',
+      label: 'Top Skill',
+      value: topSkill,
+      change: 'Most matched',
       icon: 'layers' as const,
     },
   ]

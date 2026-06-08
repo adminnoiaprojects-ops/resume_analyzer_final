@@ -61,6 +61,26 @@ export interface AnalysisResults {
   missingKeywords: string[]
   recruiterFeedback: RecruiterFeedback
   resumePreview: ResumePreview
+  jobMatchPercentage?: number
+  predictedAtsScore?: number
+  hiringProbability?: string
+  careerReadinessScore?: number
+  industryMatchScore?: number
+  interviewReadiness?: string
+  bestMatchingRoles?: string[]
+  matchingIndustries?: string[]
+  suggestedCareerPaths?: string[]
+  resumeHeatmap?: {
+    strongSections: string[]
+    weakSections: string[]
+  }
+  aiRewrite?: {
+    summary: string
+    bulletPoints: {
+      original: string
+      improved: string
+    }[]
+  }
 }
 
 export interface Analysis {
@@ -69,6 +89,9 @@ export interface Analysis {
   name: string
   fileUrl?: string
   pastedText?: string
+  jobTitle?: string
+  companyName?: string
+  jobDescription?: string
   status: AnalysisStatus
   score?: number
   createdAt: Timestamp

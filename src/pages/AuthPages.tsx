@@ -7,7 +7,11 @@ import {
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
+  GithubAuthProvider,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
 } from 'firebase/auth'
+import type { ConfirmationResult } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { getAuthErrorMessage } from '../lib/auth-errors'
 import { Button } from '../components/ui/Button'
@@ -62,6 +66,45 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [isPhoneMode, setIsPhoneMode] = useState(false)
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [otp, setOtp] = useState('')
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null)
+
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      if (!(window as any).recaptchaVerifier) {
+        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          size: 'invisible',
+        })
+      }
+      const result = await signInWithPhoneNumber(auth, phoneNumber, (window as any).recaptchaVerifier)
+      setConfirmationResult(result)
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!confirmationResult) return
+    setError('')
+    setLoading(true)
+    try {
+      await confirmationResult.confirm(otp)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -80,7 +123,22 @@ export function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider())
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      await signInWithPopup(auth, provider)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGithubSignIn = async () => {
+    setError('')
+    setLoading(true)
+    try {
+      await signInWithPopup(auth, new GithubAuthProvider())
       navigate('/dashboard')
     } catch (err) {
       setError(getAuthErrorMessage(err))
@@ -103,44 +161,96 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Email"
-          id="email"
-          type="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <Input
-          label="Password"
-          id="password"
-          type="password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-sm text-white/40 hover:text-white/70">
-            Forgot password?
-          </Link>
-        </div>
-        <Button type="submit" className="w-full" size="lg" disabled={loading}>
-          {loading ? 'Signing in...' : 'Continue'}
-        </Button>
-      </form>
+      <div id="recaptcha-container"></div>
+      
+      {isPhoneMode ? (
+        confirmationResult ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <Input
+              label="OTP Code"
+              id="otp"
+              type="text"
+              placeholder="123456"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Verifying...' : 'Verify OTP'}
+            </Button>
+            <Button variant="outline" type="button" className="w-full" onClick={() => setConfirmationResult(null)}>
+              Back
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handlePhoneSubmit} className="space-y-4">
+            <Input
+              label="Phone Number"
+              id="phone"
+              type="tel"
+              placeholder="+1234567890"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Sending OTP...' : 'Send OTP'}
+            </Button>
+            <Button variant="outline" type="button" className="w-full" onClick={() => setIsPhoneMode(false)}>
+              Back to Email
+            </Button>
+          </form>
+        )
+      ) : (
+        <>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label="Email"
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Password"
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <div className="flex justify-end">
+              <Link to="/forgot-password" className="text-sm text-white/40 hover:text-white/70">
+                Forgot password?
+              </Link>
+            </div>
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Signing in...' : 'Continue'}
+            </Button>
+          </form>
 
-      <div className="my-6 flex items-center gap-4">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-xs text-white/30">or continue with</span>
-        <div className="h-px flex-1 bg-white/10" />
-      </div>
+          <div className="my-6 flex items-center gap-4">
+            <div className="h-px flex-1 bg-white/10" />
+            <span className="text-xs text-white/30">or continue with</span>
+            <div className="h-px flex-1 bg-white/10" />
+          </div>
 
-      <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGoogleSignIn}>
-        Google
-      </Button>
+          <div className="flex flex-col gap-3">
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGoogleSignIn}>
+              Continue with Google
+            </Button>
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGithubSignIn}>
+              Continue with GitHub
+            </Button>
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={() => setIsPhoneMode(true)}>
+              Continue with Phone Number
+            </Button>
+          </div>
+        </>
+      )}
     </AuthLayout>
   )
 }
@@ -151,6 +261,45 @@ export function SignUpPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const [isPhoneMode, setIsPhoneMode] = useState(false)
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [otp, setOtp] = useState('')
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null)
+
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      if (!(window as any).recaptchaVerifier) {
+        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          size: 'invisible',
+        })
+      }
+      const result = await signInWithPhoneNumber(auth, phoneNumber, (window as any).recaptchaVerifier)
+      setConfirmationResult(result)
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!confirmationResult) return
+    setError('')
+    setLoading(true)
+    try {
+      await confirmationResult.confirm(otp)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -170,7 +319,22 @@ export function SignUpPage() {
     setError('')
     setLoading(true)
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider())
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      await signInWithPopup(auth, provider)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(getAuthErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGithubSignIn = async () => {
+    setError('')
+    setLoading(true)
+    try {
+      await signInWithPopup(auth, new GithubAuthProvider())
       navigate('/dashboard')
     } catch (err) {
       setError(getAuthErrorMessage(err))
@@ -193,41 +357,93 @@ export function SignUpPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Input label="Full Name" id="name" type="text" placeholder="Alex Morgan" />
-        <Input
-          label="Email"
-          id="email"
-          type="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <Input
-          label="Password"
-          id="password"
-          type="password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={6}
-        />
-        <Button type="submit" className="w-full" size="lg" disabled={loading}>
-          {loading ? 'Creating account...' : 'Create Account'}
-        </Button>
-      </form>
+      <div id="recaptcha-container"></div>
+      
+      {isPhoneMode ? (
+        confirmationResult ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <Input
+              label="OTP Code"
+              id="otp"
+              type="text"
+              placeholder="123456"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Verifying...' : 'Verify OTP'}
+            </Button>
+            <Button variant="outline" type="button" className="w-full" onClick={() => setConfirmationResult(null)}>
+              Back
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handlePhoneSubmit} className="space-y-4">
+            <Input
+              label="Phone Number"
+              id="phone"
+              type="tel"
+              placeholder="+1234567890"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Sending OTP...' : 'Send OTP'}
+            </Button>
+            <Button variant="outline" type="button" className="w-full" onClick={() => setIsPhoneMode(false)}>
+              Back to Email
+            </Button>
+          </form>
+        )
+      ) : (
+        <>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input label="Full Name" id="name" type="text" placeholder="Alex Morgan" />
+            <Input
+              label="Email"
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Password"
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={6}
+            />
+            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+              {loading ? 'Creating account...' : 'Create Account'}
+            </Button>
+          </form>
 
-      <div className="my-6 flex items-center gap-4">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-xs text-white/30">or continue with</span>
-        <div className="h-px flex-1 bg-white/10" />
-      </div>
+          <div className="my-6 flex items-center gap-4">
+            <div className="h-px flex-1 bg-white/10" />
+            <span className="text-xs text-white/30">or continue with</span>
+            <div className="h-px flex-1 bg-white/10" />
+          </div>
 
-      <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGoogleSignIn}>
-        Google
-      </Button>
+          <div className="flex flex-col gap-3">
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGoogleSignIn}>
+              Continue with Google
+            </Button>
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={handleGithubSignIn}>
+              Continue with GitHub
+            </Button>
+            <Button variant="outline" type="button" className="w-full" disabled={loading} onClick={() => setIsPhoneMode(true)}>
+              Continue with Phone Number
+            </Button>
+          </div>
+        </>
+      )}
     </AuthLayout>
   )
 }

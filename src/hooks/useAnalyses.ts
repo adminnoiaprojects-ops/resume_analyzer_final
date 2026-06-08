@@ -41,12 +41,13 @@ export function useAnalyses(max = 20) {
 }
 
 export function useAnalysis(analysisId: string | undefined) {
+  const { user } = useAuth()
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!analysisId) {
+    if (!analysisId || !user) {
       setLoading(false)
       return
     }
@@ -57,7 +58,7 @@ export function useAnalysis(analysisId: string | undefined) {
       setLoading(true)
       setError('')
       try {
-        const data = await getAnalysis(analysisId!)
+        const data = await getAnalysis(user!.uid, analysisId!)
         if (!cancelled) {
           if (!data) setError('Analysis not found.')
           setAnalysis(data)

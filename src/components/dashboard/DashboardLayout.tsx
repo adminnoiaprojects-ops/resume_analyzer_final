@@ -21,8 +21,7 @@ import { GlowBackground } from '../ui/Animations'
 const navItems = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/dashboard/upload', label: 'Analyze Resume', icon: FileSearch },
-  { to: '/dashboard/history', label: 'Resume History', icon: History },
-  { to: '/dashboard/templates', label: 'Templates', icon: Layout },
+  { to: '/dashboard/history', label: 'Dashboard', icon: History },
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
 

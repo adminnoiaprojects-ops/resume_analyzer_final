@@ -64,7 +64,7 @@ export function HistoryPage() {
     <PageTransition>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-light tracking-tight">Resume History</h1>
+          <h1 className="text-2xl font-light tracking-tight">Dashboard</h1>
           <p className="text-white/50">{completed.length} analyses total</p>
         </div>
         <Link to="/dashboard/upload">
@@ -82,6 +82,7 @@ export function HistoryPage() {
               <th className="px-6 py-4 font-medium">Resume Name</th>
               <th className="px-6 py-4 font-medium">Date</th>
               <th className="px-6 py-4 font-medium">ATS Score</th>
+              <th className="px-6 py-4 font-medium">Job Match %</th>
               <th className="px-6 py-4 font-medium">Status</th>
               <th className="px-6 py-4 font-medium">Actions</th>
             </tr>
@@ -107,6 +108,10 @@ export function HistoryPage() {
                 <td className="px-6 py-4">
                   <span className="text-sm font-medium">{item.score ?? '—'}</span>
                   <span className="text-white/30">/100</span>
+                </td>
+                <td className="px-6 py-4">
+                  <span className="text-sm font-medium">{item.results?.jobMatchPercentage ?? '—'}</span>
+                  <span className="text-white/30">%</span>
                 </td>
                 <td className="px-6 py-4">
                   <span className="rounded-full bg-white/5 px-3 py-1 text-xs capitalize text-white/60">
@@ -145,7 +150,7 @@ export function HistoryPage() {
                 />
                 <div>
                   <p className="text-sm font-medium">{item.name}</p>
-                  <p className="text-xs text-white/40">{formatDate(getAnalysisDate(item))}</p>
+                  <p className="text-xs text-white/40">{formatDate(getAnalysisDate(item))} · Job Match: {item.results?.jobMatchPercentage ?? '—'}%</p>
                 </div>
               </div>
               <Link to={`/dashboard/results/${item.id}`}>
